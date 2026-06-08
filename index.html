@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HOF Capital — Generational Company Market Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── HOF Palette ────────────────────────────────────────────────────── */
+:root {
+  --bg:          #EAE6DA;
+  --surface:     #F3F0E8;
+  --white:       #FFFFFF;
+  --deep:        #3D0A14;
+  --maroon:      #6B1827;
+  --accent:      #7B2033;
+  --text:        #1A0F10;
+  --muted:       #7A6A6E;
+  --rule:        rgba(107,24,39,0.13);
+  --rule-lt:     rgba(107,24,39,0.07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; overflow: hidden; }
+
+/* ─── Header ─────────────────────────────────────────────────────────── */
+header {
+  background: var(--deep); color: white;
+  padding: 0 38px; display: flex; align-items: center;
+  justify-content: space-between; height: 62px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.hdr-logo { font-family: 'EB Garamond', serif; font-size: 21px; font-weight: 700; color: white; line-height: 1; }
+.hdr-logo small { display: block; font-family: 'Inter', sans-serif; font-size: 8.5px; font-weight: 400; letter-spacing: 4px; text-transform: uppercase; color: rgba(255,255,255,0.32); margin-top: 2px; }
+header h1 { font-family: 'EB Garamond', serif; font-size: 18px; font-weight: 600; color: white; position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; letter-spacing: 0.3px; }
+.hdr-badge { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 5px 14px; }
+
+/* ─── Layout ─────────────────────────────────────────────────────────── */
+main { display: flex; height: calc(100vh - 62px); }
+
+/* ─── Chart Panel ────────────────────────────────────────────────────── */
+#chart-panel { flex: 1; display: flex; flex-direction: column; padding: 22px 14px 18px 28px; min-width: 0; }
+.chart-note { font-size: 10px; color: var(--muted); font-style: italic; margin-bottom: 10px; }
+#chart-wrap { flex: 1; position: relative; min-height: 0; }
+svg#scatter { width: 100%; height: 100%; }
+
+.grid line { stroke: var(--rule-lt); stroke-width: 1; }
+.grid path { display: none; }
+.axis text { fill: var(--muted); font-size: 10.5px; font-family: 'Inter', sans-serif; }
+.axis path, .axis line { stroke: var(--rule); }
+.axis-label { fill: var(--maroon); font-size: 9px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; font-family: 'Inter', sans-serif; }
+
+/* Dot groups */
+.dot-group { cursor: pointer; }
+.dot-ring { transition: stroke-width .2s, filter .2s; }
+.dot-group:hover .dot-ring { stroke-width: 3; filter: drop-shadow(0 0 7px var(--dc)); }
+.dot-group.active .dot-ring { stroke-width: 3.5; filter: drop-shadow(0 0 10px var(--dc)); }
+.dot-ticker { fill: white; font-size: 10px; font-weight: 700; text-anchor: middle; dominant-baseline: central; font-family: 'Inter', sans-serif; pointer-events: none; letter-spacing: 0.3px; }
+.name-label { fill: var(--maroon); font-size: 10.5px; font-weight: 600; font-family: 'Inter', sans-serif; pointer-events: none; }
+
+@keyframes dotIn {
+  0%  { r: 0; opacity: 0; }
+  70% { opacity: 1; }
+  100%{ opacity: 1; }
+}
+.dot-enter { animation: dotIn 0.55s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+.label-enter { animation: fadeUp 0.4s ease forwards; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Pulse ring on active dot */
+@keyframes pulse {
+  0%  { r: 26px; opacity: .35; }
+  100%{ r: 40px; opacity: 0; }
+}
+.pulse-ring { animation: pulse 1.8s ease-out infinite; pointer-events: none; }
+
+/* ─── Tooltip ─────────────────────────────────────────────────────────── */
+#tooltip { position: absolute; pointer-events: none; background: var(--deep); color: white; border-radius: 8px; padding: 12px 16px; font-size: 12px; font-family: 'Inter', sans-serif; line-height: 1.7; min-width: 190px; display: none; z-index: 50; box-shadow: 0 8px 28px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); }
+#tooltip strong { font-family: 'EB Garamond', serif; font-size: 17px; display: block; margin-bottom: 5px; }
+#tooltip .tr { display: flex; justify-content: space-between; gap: 18px; color: rgba(255,255,255,0.45); }
+#tooltip .tr span { color: rgba(255,255,255,0.9); font-weight: 600; }
+#tooltip .hint { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 10px; color: rgba(255,255,255,0.3); font-style: italic; }
+
+/* ─── Detail Panel ────────────────────────────────────────────────────── */
+#detail-panel {
+  width: 548px; flex-shrink: 0; display: flex; flex-direction: column;
+  border-left: 1px solid var(--rule); background: var(--surface);
+  overflow: hidden; transition: width 0.38s cubic-bezier(0.4,0,0.2,1);
+}
+#detail-panel.hidden { width: 0; }
+
+/* Placeholder */
+#detail-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 48px; }
+#detail-placeholder .ph-i { font-size: 36px; margin-bottom: 16px; opacity: .1; }
+#detail-placeholder h3 { font-family: 'EB Garamond', serif; font-size: 22px; font-weight: 600; color: var(--maroon); margin-bottom: 10px; }
+#detail-placeholder p { font-size: 12.5px; color: var(--muted); line-height: 1.7; max-width: 230px; }
+
+/* ─── Detail Header ──────────────────────────────────────────────────── */
+.d-hdr { background: var(--deep); color: white; padding: 20px 26px 18px; flex-shrink: 0; position: relative; }
+.d-hdr-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.d-logo-wrap { width: 46px; height: 46px; border-radius: 10px; background: rgba(255,255,255,0.1); overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.d-logo-wrap img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+.d-logo-fb { font-family: 'EB Garamond', serif; font-size: 22px; font-weight: 700; color: rgba(255,255,255,0.7); }
+.d-eyebrow { font-size: 8.5px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,0.32); margin-bottom: 2px; font-family: 'Inter', sans-serif; }
+.d-cname { font-family: 'EB Garamond', serif; font-size: 26px; font-weight: 700; line-height: 1.1; margin-bottom: 2px; }
+.d-tagline { font-family: 'EB Garamond', serif; font-size: 12.5px; font-style: italic; color: rgba(255,255,255,0.44); line-height: 1.4; }
+.d-close { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.6); border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 11px; transition: background .15s, color .15s; }
+.d-close:hover { background: rgba(255,255,255,0.2); color: white; }
+
+/* Stats row */
+.d-stats { display: flex; background: rgba(255,255,255,0.06); border-radius: 7px; overflow: hidden; }
+.d-stat { flex: 1; padding: 10px 14px; border-right: 1px solid rgba(255,255,255,0.08); }
+.d-stat:last-child { border-right: none; }
+.d-stat-lbl { font-size: 8.5px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 2px; font-family: 'Inter', sans-serif; }
+.d-stat-val { font-family: 'EB Garamond', serif; font-size: 19px; font-weight: 700; color: white; }
+
+/* ─── Tabs ───────────────────────────────────────────────────────────── */
+.d-tabs { display: flex; border-bottom: 2px solid var(--rule); background: var(--white); padding: 0 26px; flex-shrink: 0; }
+.d-tab { padding: 12px 0; margin-right: 22px; font-size: 10.5px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: color .18s, border-color .18s; font-family: 'Inter', sans-serif; user-select: none; white-space: nowrap; }
+.d-tab:hover { color: var(--maroon); }
+.d-tab.active { color: var(--maroon); border-bottom-color: var(--maroon); }
+
+/* ─── Content scroll area ────────────────────────────────────────────── */
+#detail-scroll { flex: 1; overflow-y: auto; }
+#detail-scroll::-webkit-scrollbar { width: 3px; }
+#detail-scroll::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 2px; }
+
+/* Tab panes */
+.tab-pane { display: none; }
+.tab-pane.active { display: block; animation: paneIn 0.22s ease; }
+@keyframes paneIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Section structure ──────────────────────────────────────────────── */
+.d-sec { padding: 20px 26px; border-bottom: 1px solid var(--rule); }
+.d-sec:last-child { border-bottom: none; }
+.sec-hd { font-size: 8.5px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 16px; font-family: 'Inter', sans-serif; }
+
+/* Theme blocks */
+.theme-blk { margin-bottom: 18px; }
+.theme-blk:last-child { margin-bottom: 0; }
+.theme-lbl { font-family: 'EB Garamond', serif; font-size: 15.5px; font-weight: 700; color: var(--maroon); margin-bottom: 5px; }
+.theme-body { font-size: 12.5px; line-height: 1.78; color: #3a3030; font-family: 'Inter', sans-serif; }
+hr.rule { border: none; border-top: 1px solid var(--rule); margin: 16px 0; }
+
+/* ─── Founder cards ──────────────────────────────────────────────────── */
+.founder-card { padding: 15px 0; border-bottom: 1px solid var(--rule); }
+.founder-card:last-of-type { border-bottom: none; }
+.f-name-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.f-name { font-family: 'EB Garamond', serif; font-size: 17px; font-weight: 700; color: var(--maroon); }
+.f-role { font-size: 9.5px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-family: 'Inter', sans-serif; }
+.f-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.f-tag { font-size: 10.5px; color: #5a4a4e; font-family: 'Inter', sans-serif; background: rgba(107,24,39,0.07); border-radius: 3px; padding: 2px 8px; }
+.f-body { font-size: 12px; line-height: 1.73; color: #3a3030; font-family: 'Inter', sans-serif; }
+
+.founders-why { background: rgba(107,24,39,0.055); border-left: 3px solid var(--maroon); padding: 13px 16px; margin-top: 18px; border-radius: 0 6px 6px 0; }
+.founders-why-lbl { font-size: 8.5px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 7px; font-family: 'Inter', sans-serif; }
+.founders-why-body { font-size: 12.5px; line-height: 1.73; color: #3a3030; font-family: 'Inter', sans-serif; }
+
+/* ─── Competitor rows ────────────────────────────────────────────────── */
+.comp-sub { font-size: 8.5px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; margin-top: 20px; font-family: 'Inter', sans-serif; }
+.comp-sub:first-of-type { margin-top: 0; }
+.comp-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.comp-row:last-child { border-bottom: none; }
+.comp-logo { width: 34px; height: 34px; border-radius: 7px; background: #e4dfd6; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.comp-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.comp-logo-fb { font-family: 'EB Garamond', serif; font-size: 16px; font-weight: 700; color: var(--maroon); }
+.comp-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 3px; }
+.comp-name { font-family: 'EB Garamond', serif; font-size: 15px; font-weight: 700; color: var(--maroon); }
+.comp-era { font-size: 9.5px; color: var(--muted); font-family: 'Inter', sans-serif; }
+.comp-badge { font-size: 9px; font-weight: 600; padding: 2px 7px; border-radius: 3px; font-family: 'Inter', sans-serif; }
+.badge-lost { background: rgba(180,40,40,0.1); color: #902828; }
+.badge-acq { background: rgba(40,80,180,0.1); color: #284080; }
+.badge-active { background: rgba(30,120,60,0.1); color: #1a6030; }
+.comp-why { font-size: 12px; line-height: 1.72; color: #5a4a4e; font-family: 'Inter', sans-serif; }
+
+/* Today's grid */
+.today-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 4px; }
+.today-card { background: var(--white); border: 1px solid var(--rule); border-radius: 8px; padding: 11px 12px; transition: border-color .2s, box-shadow .2s; }
+.today-card:hover { border-color: rgba(107,24,39,0.28); box-shadow: 0 2px 10px rgba(107,24,39,0.07); }
+.today-card-hd { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+.today-clogo { width: 18px; height: 18px; border-radius: 3px; background: #e4dfd6; flex-shrink: 0; overflow: hidden; }
+.today-clogo img { width: 100%; height: 100%; object-fit: contain; }
+.today-cname { font-family: 'EB Garamond', serif; font-size: 14px; font-weight: 700; color: var(--maroon); }
+.today-why { font-size: 11px; line-height: 1.62; color: #5a4a4e; font-family: 'Inter', sans-serif; }
+
+/* ─── Tags ───────────────────────────────────────────────────────────── */
+.d-tags { padding: 15px 26px 22px; display: flex; flex-wrap: wrap; gap: 7px; }
+.d-tag { font-size: 10px; font-weight: 600; background: rgba(107,24,39,0.07); color: var(--maroon); border: 1px solid rgba(107,24,39,0.15); border-radius: 20px; padding: 4px 12px; font-family: 'Inter', sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-logo">HOF<small>Capital</small></div>
+  <h1>Generational Company Market Map</h1>
+  <span class="hdr-badge">$1T+ Club · 2026</span>
+</header>
+<main>
+  <div id="chart-panel">
+    <div class="chart-note">Market capitalization vs. annual revenue (2025–26 figures) — click any company to explore its founding story, competitive history &amp; why they won</div>
+    <div id="chart-wrap">
+      <svg id="scatter"></svg>
+      <div id="tooltip"></div>
+    </div>
+  </div>
+  <div id="detail-panel" class="hidden">
+    <div id="detail-placeholder">
+      <div class="ph-i">◎</div>
+      <h3>Select a Company</h3>
+      <p>Click any bubble to explore the founding story, competitive landscape, and why they became generational.</p>
+    </div>
+  </div>
+</main>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+// ─── Company Data ─────────────────────────────────────────────────────────────
+const companies = [
+{
+  id:"MSFT", name:"Microsoft", domain:"microsoft.com",
+  founded:1975, revenue:261, valuation:3.3, color:"#00a4ef",
+  tagline:"The Operating System of Modern Business",
+  themes:{
+    nfx:{label:"Network Effects", body:"Microsoft built two compounding NFX flywheels simultaneously. The developer ecosystem NFX: every additional developer building for Windows made the platform more valuable to users; more users made it more attractive to developers. By the time Windows had critical mass in the early 1990s, the only rational choice for any software developer was to build for Windows first — even if they personally preferred another OS. The second flywheel was the interoperability NFX in Office: as more organizations adopted Excel and Word, the cost of not using them rose for every individual in contact with those organizations. File format compatibility became a social expectation, not a product choice. These two flywheels reinforced each other — developers built business software for Windows because Office users were on Windows, and Office users stayed on Windows because their enterprise software ran there."},
+    wedge:{label:"Product as the Wedge", body:"The original wedge was not a product Microsoft built — it was a deal Microsoft structured. MS-DOS was QDOS, licensed from Seattle Computer Products for $50,000. The genius was not the software; it was the contract. Microsoft licensed MS-DOS to IBM non-exclusively, retaining the right to sell to any other PC manufacturer. IBM, focused on hardware margins, did not understand that it was ceding control of the platform. When Compaq and other manufacturers began selling IBM-compatible clones, every single clone needed MS-DOS. Microsoft collected a royalty on hardware it had no role in building. Gates later described it: 'IBM didn't take the time to think about what they were signing away.'"},
+    switching:{label:"Switching Costs", body:"Enterprise workflows built over decades in Office represent switching costs that accumulate faster than they can be paid down. A single large enterprise might have hundreds of thousands of Excel formulas, VBA macros, Word templates, and PowerPoint master decks — each representing embedded institutional knowledge that cannot be migrated without recreating it. Microsoft deliberately extended this: Visual Basic for Applications (VBA) let enterprises build entire internal applications inside Office products, turning spreadsheets into databases and documents into workflow systems. Azure amplified this architecture into cloud infrastructure: enterprises running workloads on Azure, with Active Directory managing identity and Microsoft 365 managing communications, face multi-year migrations with no clear performance benefit — only cost and disruption."},
+    obsession:{label:"Obsession on the Non-Obvious", body:"Gates' non-obvious insight in the IBM deal was not about software quality — it was about leverage. He understood that the IBM PC would spawn a commodity hardware ecosystem, and that whoever owned the software layer on top of commodity hardware would own the entire value chain. This was non-obvious in 1980 because IBM was the most powerful technology company in the world; betting against IBM's ability to control its own platform required a specific theory about how commodity hardware markets evolve. The second non-obvious bet was Nadella's in 2014: abandoning 'Windows everywhere' for cloud-first, mobile-first, at a moment when Windows was still Microsoft's primary profit engine. Nadella declared Microsoft's mission was to 'empower every person and every organization on the planet to achieve more' — deliberately decoupling Microsoft's success from Windows' success. Within five years, Azure had surpassed Windows in revenue contribution."}
+  },
+  founders:[
+    {name:"Bill Gates", role:"Co-Founder & CEO (1975–2000)", bg:["Harvard dropout at 19","Co-wrote Altair BASIC interpreter","Personally negotiated the IBM OS contract","Wrote the open letter establishing software as commercial IP"], body:"Gates possessed a nearly unique combination in 1975: world-class programming ability and an aggressive commercial instinct. His insight that software licensing — not software sales — was the right business model was non-obvious when IBM was handing away hardware manuals for free. He personally structured the IBM deal with a non-exclusive MS-DOS license, retaining the right to sell to every clone manufacturer. IBM's legal team never understood what they were signing away; Gates had built his entire commercial philosophy around the principle that software licenses compound while hardware margins erode. His 1976 open letter accusing Altair hobbyists of theft was the founding document of the commercial software industry."},
+    {name:"Paul Allen", role:"Co-Founder (1975–1983)", bg:["Spotted Altair 8800 on Popular Electronics cover, Jan 1975","Computer science background, deep hardware knowledge","Drove early language product strategy"], body:"Allen was the visionary trigger: he called Gates the day he saw the Altair magazine cover and recognized that the personal computer era had arrived before it was obvious to anyone else. His hardware background gave Microsoft's early BASIC products a quality advantage over competitors who understood only one side of the hardware/software interface. Allen left in 1983 following a Hodgkin's disease diagnosis, but his foundational contributions — particularly the strategic decision to position Microsoft as the software standard for the entire PC industry rather than as a single-product company — defined the company's trajectory."}
+  ],
+  foundersWhy:"Gates and Allen succeeded because they were the only team in 1975 that combined genuine programming excellence with an explicit commercial philosophy at a moment when the entire software community believed software should be free. Gates understood, before anyone in the industry did, that the coming personal computing era would create a massive recurring software licensing market. Most early PC companies were engineers building products; Gates was an architect building an industry and a legal framework to protect it.",
+  startups:[
+    {name:"Netscape", domain:"netscape.com", era:"1994–2003", badge:"lost", why:"Netscape invented the commercial browser and reached 90% market share within two years. The company's fatal strategic assumption was that the browser could be monetized as a product while the underlying OS was irrelevant — that 'Navigator would reduce Windows to a poorly debugged set of device drivers,' as Marc Andreessen put it. Microsoft understood the opposite: the browser was a distribution threat to the OS. Gates declared the internet 'a tidal wave' in his 1995 memo and reallocated Microsoft's development resources to IE. Microsoft then bundled IE with Windows for free. Netscape's revenue model collapsed; it was sold to AOL for $4.2B in 1999."},
+    {name:"Lotus Development", domain:"lotus.com", era:"1983–1996", badge:"lost", why:"Lotus 1-2-3 was the killer app that sold the IBM PC. Enterprises bought PCs specifically to run it. The failure came at the platform transition from DOS to Windows — Lotus maintained a DOS-first roadmap while Windows grew. Microsoft, with internal access to the Windows API before any ISV, shipped Excel for Windows months before Lotus shipped a stable Windows version. By the time Lotus 1-2-3 for Windows launched in 1991, it was slower and less intuitive than Excel. IBM acquired Lotus for $3.5B in 1995, primarily for Notes."},
+    {name:"Borland", domain:"borland.com", era:"1983–2009", badge:"lost", why:"Borland built technically superior developer tools — Turbo Pascal, Delphi, C++Builder — at lower prices than Microsoft's equivalents. The decisive error was acquiring Ashton-Tate (dBASE) in 1991 for $440M, which distracted Borland's engineering culture and depleted its balance sheet precisely when Microsoft was scaling developer relations investment. Borland won developers' affection; Microsoft won developers' paychecks."},
+    {name:"WordPerfect", domain:"wordperfect.com", era:"1982–1996", badge:"lost", why:"WordPerfect owned 50%+ of the word processor market through the DOS era. Its Windows response was delayed by a dispute with Microsoft over API access. WordPerfect for Windows 6.0 (1993) was technically capable but slow and inconsistent with Windows UI conventions. Microsoft Word had been shipping and improving since 1990. Corel acquired WordPerfect from Novell for $124M in 1996 — roughly 4% of what Novell had paid."}
+  ],
+  incumbents:[
+    {name:"IBM", domain:"ibm.com", era:"1980–1995", badge:"active", why:"IBM was a hardware company that priced its value in silicon and engineering, not software licensing. When IBM commissioned Microsoft to provide the PC's operating system, they assumed value would be captured in hardware — as it always had been in mainframes. The 'open architecture' decision allowed clone makers to enter at lower prices while paying Microsoft the same royalties. By 1986, Compaq's revenue was approaching IBM PC revenue while IBM had created a market in which it was the most expensive participant. IBM sold its PC division to Lenovo in 2005."},
+    {name:"Digital Research (CP/M)", domain:"drdobbs.com", era:"1974–1993", badge:"lost", why:"Gary Kildall's CP/M was the dominant 8-bit PC operating system and the logical choice for the IBM PC. Negotiations broke down in 1980 over an NDA that Digital Research's attorney refused to sign without modification. IBM turned to Microsoft. The lesson is not about luck but about the cost of institutional friction at the moment of maximum historical leverage."},
+    {name:"Novell (NetWare)", domain:"novell.com", era:"1983–2001", badge:"lost", why:"Novell's NetWare owned 70%+ of the enterprise LAN market. Its failure was refusing to pivot from proprietary IPX/SPX protocols to TCP/IP as the internet emerged. Microsoft built TCP/IP natively into Windows NT 3.51, making NetWare's advantage irrelevant. Novell compounded the error by acquiring WordPerfect and Quattro Pro for $1.4B — depleting capital needed to modernize NetWare."}
+  ],
+  today:[
+    {name:"OpenAI", domain:"openai.com", why:"Building competing enterprise AI (ChatGPT Enterprise, o-series) that challenges Microsoft Copilot — despite Microsoft's $13B investment"},
+    {name:"Google Workspace", domain:"workspace.google.com", why:"Direct Office 365 competitor with 9M+ enterprise customers; strong in education and SMB"},
+    {name:"Amazon AWS", domain:"aws.amazon.com", why:"Primary cloud competitor — AWS holds ~31% cloud market share vs Azure's ~25%"},
+    {name:"Salesforce", domain:"salesforce.com", why:"CRM and enterprise workflow leader; increasingly competing with Microsoft Dynamics and Copilot"},
+    {name:"Anthropic", domain:"anthropic.com", why:"Enterprise AI competing with Microsoft's AI layer across coding, analysis, and automation"},
+    {name:"Linux / Open Source", domain:"linux.org", why:"Dominates cloud server workloads (96% of public cloud runs Linux); growing threat to Windows Server"}
+  ],
+  tags:["Platform NFX","Developer Ecosystem","Office Switching Costs","IBM Deal Leverage","Cloud Scale"]
+},
+{
+  id:"AAPL", name:"Apple", domain:"apple.com",
+  founded:1976, revenue:391, valuation:3.5, color:"#555555",
+  tagline:"Hardware as the Vehicle, Ecosystem as the Moat",
+  themes:{
+    nfx:{label:"Network Effects", body:"Apple's primary NFX is indirect, operating through the App Store's two-sided marketplace. The flywheel: more iOS users → more developer revenue potential → more developers prioritizing iOS → more and better apps → more users choosing iOS over alternatives. The numeric difference is significant: the App Store had approximately 1.8M apps as of 2024; Google Play has more apps in absolute count but historically lower developer monetization. Apple's developer revenue share — approximately $1.1T paid to developers through 2023 — represents both the scale of the ecosystem and the reason developers continue to prioritize iOS despite Android's larger global install base. A secondary NFX operates through Apple Watch: only compatible with iPhone, creating a device-to-device dependency that strengthens with every additional Apple product owned."},
+    wedge:{label:"Product as the Wedge", body:"Apple's wedge strategy has been consistent across 50 years: identify one axis of product experience that is genuinely orders of magnitude better than the alternative, execute that axis to near-perfection, and use that initial superiority to build platform dependencies. The Apple 1 (1976) was pre-assembled — the only personal computer you didn't need to build from a kit. The Mac (1984) had a graphical user interface when every competitor used command lines. The iPod (2001) held 1,000 songs when competing MP3 players held 32–64. The iPhone (2007) had a multi-touch screen that responded accurately to human finger presses when every smartphone used a stylus or physical keyboard. In each case, the wedge was not price or specification — it was a qualitative experience improvement that competitors could not immediately replicate because it required hardware-software integration they weren't structured to deliver."},
+    switching:{label:"Switching Costs", body:"Apple's switching cost is bundled across eight distinct friction points: (1) iMessage/FaceTime thread history and social pressure; (2) App Store purchase history — paid apps not transferable to Android; (3) iCloud photo library, calendar, and document sync; (4) Apple Watch compatibility — only pairs with iPhone; (5) AirPods H1/H2 chip seamless switching; (6) AirDrop — no Android equivalent; (7) Handoff and Continuity — start email on iPhone, finish on Mac; (8) Apple Pay with Face ID integration. A user who owns iPhone, Apple Watch, AirPods, MacBook, and iPad faces exit costs across all five products simultaneously. Each new product category Apple enters is designed to deepen the ecosystem, not just generate standalone revenue."},
+    obsession:{label:"Obsession on the Non-Obvious", body:"Jobs made engineers iterate on scroll physics — specifically the deceleration curve and rubber-band bounce at the end of a scroll list — for months before the iPhone launched. This detail was never mentioned in marketing; most users couldn't articulate why iOS felt better to use than alternatives. But the cumulative effect of hundreds of such non-obvious UX decisions created a product quality gap that competitors spent years failing to close. The 2001 retail store decision was non-obvious: every retail analyst called it a strategic error. Apple Retail became the highest revenue-per-square-foot physical retail chain in history, generating over $5,500 per square foot by 2012. Perhaps the most significant non-obvious decision was Jobs refusing to license Mac OS to third-party hardware manufacturers after his return in 1997 — maintaining full-stack control that made its product quality possible."}
+  },
+  founders:[
+    {name:"Steve Jobs", role:"Co-Founder & CEO (1976–85, 1997–2011)", bg:["Reed College dropout with calligraphy obsession that shaped Mac typography","Studied Zen Buddhism — stillness and reduction as design philosophy","Ran Apple at 21; ousted at 30; returned at 42 to execute the greatest turnaround in business history"], body:"Jobs' defining contribution was not invention but curation: he identified the best technical work in the world (Wozniak's hardware, PARC's GUI, Corning's Gorilla Glass) and insisted it be delivered with a quality of experience that the originator hadn't imagined. His obsession was always the same question: does this feel right to a human being encountering it for the first time? Every interface he approved had to pass this test. His return to Apple in 1997 — negotiating the $400M NeXT acquisition that brought him back — and his subsequent destruction of 350 products down to a 2×2 matrix (consumer/pro × desktop/portable) was the most productive act of subtraction in business history."},
+    {name:"Steve Wozniak", role:"Co-Founder & Chief Engineer (1976–1985)", bg:["Self-taught hardware prodigy; designed Apple I entirely alone","Apple II was an extraordinary achievement: color graphics, expansion slots, open architecture","Donated millions to education; left Apple amicably in 1985"], body:"Wozniak achieved in hardware what few engineers in history have matched: he designed products that were technically superior to anything competitors could produce, at a fraction of the component cost, through pure elegance of design rather than brute-force engineering. The Apple II — with its color graphics, cassette and disk interfaces, and eight expansion slots — was so far ahead of contemporary machines that it drove Apple's revenue for five years while Jobs built the Mac team. Wozniak's engineering gave Jobs' taste a vehicle worthy of it."},
+    {name:"Mike Markkula", role:"First Investor & Chairman (1977–1997)", bg:["Retired millionaire from Intel stock options at 32","Wrote Apple's first business plan and marketing philosophy","$92K investment (and $250K loan guarantee) for 1/3 of Apple"], body:"Markkula's contribution is consistently underrated: he turned a garage hobby into a structured company. His 'Apple Marketing Philosophy' document — emphasizing empathy, focus, and impute (the idea that quality packaging signals quality product) — became the intellectual foundation for Apple's marketing approach for four decades. His credibility and business structure attracted the institutional investors and distributors that transformed the Apple II from a hobbyist product into a $7M revenue business in its first year."}
+  ],
+  foundersWhy:"The Jobs-Wozniak-Markkula combination succeeded because it had no equivalent at any other company: the greatest hardware designer of his generation (Wozniak), the most demanding product taste-maker of his generation (Jobs), and the business discipline to monetize it (Markkula). Any two of the three alone would have built a good company. All three together built a company that redefined what a personal computer — and later, a phone — could be.",
+  startups:[
+    {name:"Palm / webOS", domain:"palm.com", era:"1992–2011", badge:"lost", why:"Palm invented the handheld computer category with the Pilot in 1996 and dominated it for nearly a decade. webOS, released on the Pre in 2009, was a technically innovative OS with card-based multitasking that some developers considered superior to early iOS. The problem was not the product; it was the ecosystem. webOS launched with 18 apps versus tens of thousands on the App Store. HP acquired Palm for $1.2B in 2010, promising 'tens of millions of devices.' HP shipped one webOS tablet, discontinued it 49 days after launch, and killed webOS hardware entirely."},
+    {name:"BlackBerry (RIM)", domain:"blackberry.com", era:"1999–2016", badge:"lost", why:"At peak in 2011, BlackBerry had 85M subscribers and 45% of the US smartphone market. RIM made sequentially catastrophic errors: (1) dismissed the iPhone as a consumer toy, not understanding that enterprise adoption follows consumer desire; (2) delayed touchscreen development by 3 years; (3) delayed third-party developer platform until 2009, by which point the App Store had 65,000 apps; (4) released BB10 in 2013 — six years after the iPhone — with only 70,000 apps. Each delay compounded the ecosystem gap."},
+    {name:"General Magic", domain:"generalmagic.com", era:"1990–2002", badge:"lost", why:"Founded by Apple veterans including Andy Hertzfeld and Bill Atkinson, General Magic in 1990 imagined exactly what the smartphone would become: pocket-sized touchscreen communicator with apps, marketplace, and wireless connectivity. The product failed because infrastructure didn't exist: wireless data was too slow, coverage was limited, battery technology was insufficient. General Magic was right about the destination and 15 years early on the infrastructure. Former employees include Tony Fadell (iPhone), Andy Rubin (Android), and Pierre Omidyar (eBay)."}
+  ],
+  incumbents:[
+    {name:"Nokia", domain:"nokia.com", era:"1990–2014", badge:"lost", why:"Nokia's decline from 40% global mobile market share in 2007 to Microsoft acquisition of its mobile division for $7.2B in 2014 is the defining disruption case study. Nokia's engineering team produced touchscreen smartphone prototypes in the early 2000s. The failure was organizational: Symbian required developers to write in C++, making app development extraordinarily difficult. Nokia understood the threat intellectually — CEO Jorma Ollila called the iPhone 'a beautiful device' — but couldn't execute a response because internal incentive structures were optimized for hardware-first feature phones."},
+    {name:"Motorola", domain:"motorola.com", era:"1980–2012", badge:"acq", why:"Motorola invented the mobile phone (DynaTAC, 1983) and the RAZR (2004) sold 130M units. The strategic error: treating RAZR's success as a template — beautiful hardware, commodity software, carrier relationships. When Apple reframed the smartphone as a software-hardware-services system, Motorola had no software organization, no developer platform, and no services infrastructure. Google acquired Motorola Mobility in 2012 for $12.5B primarily for its 17,000-patent portfolio, then sold to Lenovo in 2014 for $2.91B."},
+    {name:"Microsoft (Windows Mobile)", domain:"microsoft.com", era:"2000–2010", badge:"lost", why:"Windows Mobile had a 7-year head start on iOS — 20M devices by 2007. The problem was design philosophy: it was a shrunken desktop OS requiring a stylus, designed by engineers who didn't question whether a stylus was the right input device. Ballmer famously laughed at the iPhone's $499 price in January 2007. Windows Phone 7 in 2010 was genuinely elegant but launched 3 years after iOS had built a 350,000-app ecosystem. Microsoft wrote off $7.6B of the Nokia acquisition in 2015."}
+  ],
+  today:[
+    {name:"Samsung", domain:"samsung.com", why:"Dominant Android flagship hardware manufacturer; competing in premium segment with Galaxy S series and foldables"},
+    {name:"Google (Pixel/Android)", domain:"google.com", why:"Direct ecosystem competition via Android (72% global market share) and Pixel hardware; investing in Apple Silicon competitors"},
+    {name:"Meta (Quest/VR)", domain:"meta.com", why:"Vision Pro vs Quest Pro defines the spatial computing battleground; Meta subsidizes hardware to build ecosystem"},
+    {name:"Huawei", domain:"huawei.com", why:"Dominant in China market with Kirin chips and HarmonyOS; Apple's largest addressable market at risk"},
+    {name:"Qualcomm", domain:"qualcomm.com", why:"Snapdragon X Elite directly competes with Apple Silicon in Windows laptops; expanding ARM ecosystem"},
+    {name:"OpenAI", domain:"openai.com", why:"On-device AI models threaten Siri's position; ChatGPT app among most downloaded iOS apps ever"}
+  ],
+  tags:["Indirect NFX (App Store)","Bundled Switching Costs","Product Obsession","Vertical Integration","Hardware-Software-Services"]
+},
+{
+  id:"NVDA", name:"Nvidia", domain:"nvidia.com",
+  founded:1993, revenue:130, valuation:3.3, color:"#76b900",
+  tagline:"The Accidental AI Infrastructure Monopoly",
+  themes:{
+    nfx:{label:"Network Effects", body:"CUDA created a monetization NFX that operates through the academic and research community as the distribution channel. The flywheel: each paper published using CUDA validated the platform for the next researcher; each validated framework (PyTorch, TensorFlow, JAX) built first on CUDA attracted more developers; more developers writing CUDA code created more CUDA-trained engineers; more CUDA engineers in every ML lab made CUDA the default hiring assumption. By 2024, virtually every ML engineer trained after 2010 had learned to write code in CUDA first. Switching GPU vendors means not just replacing hardware but replacing every engineer's muscle memory, every team's institutional knowledge, and every benchmark's baseline. AMD's ROCm and Intel's OneAPI are technically capable of running most CUDA workloads — but 'capable of running' and 'native, optimized, documented, and debuggable' are separated by years of platform maturity that competitors continue to struggle to close."},
+    wedge:{label:"Product as the Wedge", body:"CUDA itself was the wedge — not the GPU hardware. In 2006, every major GPU manufacturer had capable parallel processing hardware. The hardware was not the differentiator. Jensen Huang's non-obvious insight was that general-purpose computing on GPU hardware required a software abstraction layer that made parallel compute accessible to scientists and engineers who could not write assembly-level GPU code. CUDA (Compute Unified Device Architecture) was that abstraction: a C-based programming model that exposed the GPU's parallel processing cores to any programmer who understood conventional CPU programming. Before CUDA, accelerating scientific workloads on GPUs required writing OpenGL shader code — a graphics API being abused for compute. CUDA made GPU programming legitimate computer science. The wedge worked because CUDA was free, Nvidia provided scientific example code and documentation, and the performance improvement over CPU-only computation was immediately and dramatically measurable — 10x to 100x on parallelizable tasks."},
+    switching:{label:"Switching Costs", body:"CUDA switching costs are measured in two currencies: time and institutional knowledge. The time cost: a research team migrating from CUDA to AMD's ROCm faces a minimum of 3–6 months of code porting, benchmark re-validation, and debugging. The institutional knowledge cost: every ML engineer has years of CUDA-specific optimization knowledge — specific memory hierarchy patterns, kernel launch configurations, and library call sequences that are not directly portable. This knowledge was built through years of reading CUDA documentation, Stack Overflow answers, and GPU-specific debugging. Switching also means leaving the cuDNN, cuBLAS, NCCL, and TensorRT library ecosystem — libraries that took Nvidia 15+ years to optimize and that competitors' equivalents have not matched on stability or performance. The switching cost grows quadratically with team size, because every team member's CUDA expertise must be rebuilt."},
+    obsession:{label:"Obsession on the Non-Obvious", body:"In 1996, Nvidia was 30 days from insolvency. Jensen called Sega and explained the situation directly: 'I told them humbly, honestly... there was a pile of competitors doing it right.' Sega gave Nvidia the contract that kept the company alive. Jensen then spent 8 years and hundreds of millions of dollars building CUDA — a platform serving researchers who were a single-digit percentage of Nvidia's revenue, making a chip that gamers never used, with no clear path to monetization. He described a conviction that computing was becoming parallel and that whoever owned the general-purpose parallel compute platform would own the next era. Post-AlexNet (2012), Jensen personally attended academic ML conferences and contacted key researchers — not to sell them anything, but to understand what they needed. The A100, H100, and Blackwell architectures were directly shaped by this feedback loop. Jensen treated academic researchers not as a niche customer but as the R&D team that would build the CUDA ecosystem for free."}
+  },
+  founders:[
+    {name:"Jensen Huang", role:"Co-Founder & CEO (1993–present)", bg:["Immigrated from Taiwan at age 10; Oregon State University, Stanford MS","Age 30 when he co-founded Nvidia — considered unusually old for a Silicon Valley startup","Has served as CEO for 30+ consecutive years — the longest tenure among large-cap tech CEOs"], body:"Jensen is the defining single-founder story of his generation. His combination of technical depth (genuine understanding of GPU microarchitecture), commercial instinct (the CUDA bet as platform play), and extraordinary tenacity (multiple near-death experiences — the NV1 failure, the 1996 insolvency, the Sega dependency) produced a company that was right about the future of computing before the future of computing was visible. His decision to invest $500M+ in CUDA starting in 2006 — when Nvidia's revenue was almost entirely from gaming GPUs — was the most consequential long-term R&D bet in Silicon Valley history. No board of directors would have approved it without a CEO whose conviction was non-negotiable."},
+    {name:"Chris Malachowsky", role:"Co-Founder & Fellow (1993–present)", bg:["Hardware engineer from Sun Microsystems","Co-architect of Nvidia's early GPU designs","Continued as a Fellow contributing to chip architecture"], body:"Malachowsky brought the semiconductor engineering expertise that gave Nvidia's early GPUs their performance edge. His hardware background from Sun Microsystems provided credibility with the engineering community and gave Nvidia the technical depth to compete with much larger chip companies in its early years."},
+    {name:"Curtis Priem", role:"Co-Founder (1993–2003)", bg:["Graphics architect from IBM","Designed the NV1 chip — Nvidia's first GPU","Left Nvidia in 2003 after 10 years; focus shifted to philanthropy"], body:"Priem designed Nvidia's first chip architecture and established the graphics engineering culture that the company built on. The NV1 was commercially a failure (it supported quadratic rather than triangular polygons, incompatible with Microsoft's Direct3D standard), but it provided the foundational team and architectural learning that made the RIVA 128 — Nvidia's breakout product — possible."}
+  ],
+  foundersWhy:"The Nvidia founding team succeeded because Jensen Huang's long-term vision was effectively unconstrained by short-term market logic. Where every other GPU company (3dfx, ATI, S3) was optimizing for the next gaming benchmark quarter, Jensen was building toward a theory of computing that had no commercial validation for over a decade. The CUDA bet required a CEO who could hold a conviction against $0 near-term ROI for 8 years. That is not a team achievement — it is a singular founder characteristic. Jensen also retained the institutional continuity to see the bet through; no other GPU company's CEO was in the role long enough to watch a 2006 decision pay off in 2012.",
+  startups:[
+    {name:"Cerebras Systems", domain:"cerebras.net", era:"2016–present", badge:"active", why:"Cerebras built the Wafer-Scale Engine — a single chip the size of an entire silicon wafer with 900,000 AI cores. On benchmarks specifically designed for dense transformer training, the WSE outperforms H100 clusters. Cerebras raised $720M and has real enterprise customers. The constraint is the CUDA problem: every ML engineer knows CUDA; essentially none know the Cerebras SDK. Cerebras represents the best technical case for an alternative to Nvidia and the clearest demonstration that technical superiority alone cannot displace a platform with ecosystem network effects."},
+    {name:"Graphcore", domain:"graphcore.ai", era:"2016–2023", badge:"lost", why:"Graphcore's Intelligence Processing Unit (IPU) was architecturally novel — designed for sparse graph neural network computation that CUDA handles awkwardly. Raised $700M+ and had technical credibility. The company failed to convert research interest into production deployment. The AI industry's most compute-intensive workloads — large language model pre-training — are dense matrix multiplications, where Nvidia's hardware dominates. Graphcore filed for administration in July 2023 and was acquired by SoftBank for an undisclosed sum."},
+    {name:"Tenstorrent", domain:"tenstorrent.com", era:"2016–present", badge:"active", why:"Founded by Jim Keller (architect behind AMD's Zen chips and Apple's A4/A5), Tenstorrent builds chips with a novel RISC-V based AI accelerator and an open-source software stack (Metalium). The open-source strategy attempts to build community addressing the ecosystem gap that killed Graphcore. Keller's technical credibility attracts serious engineering talent, but production enterprise adoption — as opposed to academic interest — remains a materially harder problem."}
+  ],
+  incumbents:[
+    {name:"AMD / ATI", domain:"amd.com", era:"2006–present", badge:"active", why:"AMD's Radeon GPUs have been technically competitive with Nvidia's consumer offerings for most of the past decade. AMD's AI revenue in FY2024 was approximately $5B against Nvidia's $47B in data center revenue. The MI300X has demonstrated compelling benchmark performance against the H100. Multiple hyperscalers (Microsoft, Meta) have disclosed MI300X deployments. But 'also used in some workloads' is not the same as the dominant platform. The gap is not narrowing at the rate AMD's roadmap projections have suggested."},
+    {name:"Intel (Gaudi)", domain:"intel.com", era:"2019–present", badge:"active", why:"Intel's AI accelerator strategy has been characterized by ambitious roadmap announcements and execution gaps. Intel is simultaneously managing a foundering manufacturing business, a CPU business under pressure from AMD and ARM, and the AI accelerator program. Intel's 2024 announced $10B cost reduction program and 15,000 layoffs directly affect the headcount available to close the software ecosystem gap."},
+    {name:"Google (TPUs)", domain:"google.com", era:"2016–present", badge:"active", why:"Google's TPUs represent the most technically impressive alternative to Nvidia's AI compute dominance. TPUs are ASICs designed specifically for tensor operations. Google used TPUs to train every significant Google model — BERT, T5, PaLM, Gemini. The constraint: TPUs are only available via GCP. A company training on TPUs is dependent on Google for infrastructure, pricing, and availability. Most enterprise ML teams evaluate this concentration risk as unacceptable. Nvidia's hardware works across AWS, Azure, GCP, and on-premise — platform portability is the strategic moat."}
+  ],
+  today:[
+    {name:"AMD Instinct MI300X", domain:"amd.com", why:"Closest GPU competitor for AI training; Microsoft and Meta have disclosed significant MI300X deployments"},
+    {name:"Google Cloud TPU v5", domain:"cloud.google.com", why:"Used internally for all Google model training; highest raw FLOPS per dollar for GCP workloads"},
+    {name:"Amazon Trainium 2", domain:"aws.amazon.com", why:"AWS custom AI training chip; $500M+ investment in custom silicon to reduce Nvidia dependency"},
+    {name:"Microsoft Maia 100", domain:"microsoft.com", why:"Azure AI chip targeting Nvidia cost reduction; deployed in Azure AI infrastructure"},
+    {name:"Groq LPU", domain:"groq.com", why:"Inference-focused Language Processing Unit; 500+ tokens/second inference speed claims"},
+    {name:"Qualcomm AI 100", domain:"qualcomm.com", why:"Edge AI inference chips; displacing Nvidia in on-device and datacenter-edge deployments"}
+  ],
+  tags:["CUDA Ecosystem NFX","10-Year Platform Moat","Non-Obvious Founder Bet","Software > Hardware","Academic Distribution"]
+},
+{
+  id:"GOOG", name:"Alphabet", domain:"google.com",
+  founded:1998, revenue:350, valuation:2.2, color:"#4285f4",
+  tagline:"The World's Intent Graph, Monetized",
+  themes:{
+    nfx:{label:"Network Effects", body:"Google operates two compounding NFX flywheels. The first is a data NFX for search quality: every search query improves Google's understanding of what constitutes a relevant result; better results attract more users; more users generate more queries; more queries improve the model. This flywheel compounds asymmetrically — Google's 8.5B daily searches generate 8.5 billion training signals per day for its ranking algorithm. Bing's 900M daily searches generate 900 million. The relevance gap between Google and Bing is not an algorithm gap — it is a data volume gap that grows faster than any algorithm improvement can close. The second is a monetization NFX in AdWords: more advertisers bidding → better price discovery for ad inventory → more revenue to Google → more investment in free products (Gmail, Maps, Android) → more users → more advertisers bidding."},
+    wedge:{label:"Product as the Wedge", body:"PageRank was the wedge — a search quality improvement so large relative to alternatives that it converted users in the first session. AltaVista could be gamed by repeating keywords in white text on white background. Yahoo was a hand-curated directory that could not scale with the web's exponential growth. Google's PageRank treated hyperlinks as votes, weighted by the authority of the voting page: a link from the New York Times was worth more than a link from a personal blog. This recursive authority calculation made the algorithm resistant to gaming — to manufacture PageRank, you needed to manufacture authoritative links, which required creating authoritative content. The quality difference was immediately apparent in user tests."},
+    switching:{label:"Switching Costs", body:"Google's switching costs operate at the habit level for individual users and the infrastructure level for enterprises. Individual switching cost: Google is the default search engine on Chrome (1B+ installations) and Safari (negotiated via a $18–26B annual payment to Apple). Default status converts search into an involuntary habit. Beyond default status, Gmail (1.8B users), Google Drive, Google Photos, Google Maps saved places, and Chrome browsing history all create data migration friction. Enterprise switching cost: Google Workspace has 9M+ paying enterprise customers. Migrating off Workspace means migrating email history, document libraries, calendar records, and administrative configuration simultaneously. The IT migration cost alone runs to hundreds of dollars per user."},
+    obsession:{label:"Obsession on the Non-Obvious", body:"The non-obvious monetization insight was quality-scored CPC over CPM. Every search engine in 1999 sold banner ads at cost-per-thousand-impressions. Banner ads paid whether or not users engaged. Google's AdWords system charged advertisers only when users clicked, and ranked ads not just by bid price but by click-through rate: an ad with a 5% CTR at a $1 bid would beat an ad with a 1% CTR at a $3 bid. This meant Google's revenue was structurally aligned with search quality — better search → more relevant results → more relevant ads → higher CTRs → more revenue. The Android acquisition (2005, $50M for a 22-person startup) was the second non-obvious bet: acquiring a mobile OS before mobile internet was commercially viable was insurance against being shut out of the next computing platform."}
+  },
+  founders:[
+    {name:"Larry Page", role:"Co-Founder & CEO (1998–2001, 2011–2019)", bg:["Stanford CS PhD student when he invented PageRank","Father was a professor of computer science at MSU — grew up surrounded by computing","'Larry Page's Law': if you think something will take 5 years, you're probably underestimating"], body:"Page invented PageRank as a research project examining the web's link structure as a citation network — the same way academic papers are evaluated by how many other papers cite them. His insight that hyperlinks were implicit endorsements, and that a link from an authoritative site carried more weight than a link from an obscure one, solved the web search quality problem that had defeated AltaVista and every other search engine. Page also drove Google's 'moonshot' culture: the 10X mentality that small improvements were insufficient and that Google should only pursue projects that could change the world by an order of magnitude. Self-driving cars, internet balloons, glucose-monitoring contact lenses — all emerged from Page's conviction that the world's greatest engineering talent should work on the world's most important problems."},
+    {name:"Sergey Brin", role:"Co-Founder & President (1998–2019)", bg:["Immigrated from the Soviet Union at age 6","Stanford CS PhD candidate with a focus on data mining — optimal background for search","Co-authored the original 'BackRub' paper with Page that became PageRank"], body:"Brin's data mining background gave the PageRank project its statistical rigor. While Page had the insight about link structure as authority signal, Brin had the algorithmic expertise to make it computationally tractable at web scale — a non-trivial challenge when the web had 10M+ indexed pages. His risk tolerance was also distinctive: he and Page initially tried to sell the PageRank algorithm to Yahoo and Excite for $1M (later $1.6M) before deciding to build Google themselves. That refusal to sell — at a moment when $1M was generational wealth for a graduate student — shaped every subsequent decision about Google's independence."},
+    {name:"Eric Schmidt", role:"CEO (2001–2011)", bg:["PhD in CS from Berkeley; Sun Microsystems and Novell CEO experience","Brought organizational structure to a company of brilliant engineers who had never operated a business","The 'adult supervision' that VCs Sequoia and Kleiner required before investing"], body:"Schmidt's organizational contribution is underappreciated: he built the management system that allowed Google to scale from 300 to 30,000 employees without losing its engineering culture. His experience at Sun (where he worked on Java) and Novell gave him credibility with technical staff while his business experience allowed Google to professionalize sales, legal, and finance functions that Page and Brin had no interest in managing. Schmidt also negotiated key deals — including the Apple Safari search partnership — that protected Google's distribution during the mobile transition."}
+  ],
+  foundersWhy:"Page and Brin succeeded because they were the only team in internet search that approached the quality problem with academic rigor rather than commercial pragmatism. Every other search engine in 1998 was optimizing for speed, coverage, and monetization. Page and Brin were optimizing for relevance, treating the problem as a data science challenge that needed to be solved correctly before it could be monetized. This delayed their revenue model but built a quality advantage so large that when they did monetize (AdWords, 2000), they had a user base no competitor could match.",
+  startups:[
+    {name:"DuckDuckGo", domain:"duckduckgo.com", era:"2008–present", badge:"active", why:"DuckDuckGo demonstrates both the opportunity and the ceiling of a privacy-differentiated search product. Approximately 100M daily searches — 1.2% of Google's volume. Growth accelerated after the 2013 Snowden revelations. The ceiling is structural: DuckDuckGo's refusal to track users means its search quality cannot improve through the data NFX that makes Google better with every query. DuckDuckGo sources most results from Bing, making it a privacy layer rather than an independent search engine."},
+    {name:"Perplexity AI", domain:"perplexity.ai", era:"2022–present", badge:"active", why:"Perplexity represents the most credible structural threat to Google Search since Bing: an AI-native product that answers questions directly with cited sources. The product quality for informational queries is genuinely better than Google for users who want an answer, not a link. Reached 100M+ monthly active users in 2024. Google's response — AI Overviews — directly replicates Perplexity's format within Google Search, leveraging Google's superior index freshness and 8.5B daily queries for training."}
+  ],
+  incumbents:[
+    {name:"Yahoo", domain:"yahoo.com", era:"1995–2010", badge:"lost", why:"Yahoo's search failure is a case study in misidentifying your core business. Yahoo started as a human-curated directory. When web content exploded past the capacity of editorial curation, Yahoo licensed Google's search technology (2000–2004) rather than building algorithmic search, implicitly acknowledging that search was a utility, not Yahoo's business. Yahoo rejected Microsoft's $44.6B acquisition offer in 2008; Verizon acquired Yahoo's core business for $4.8B in 2016."},
+    {name:"AltaVista", domain:"altavista.com", era:"1995–2003", badge:"lost", why:"AltaVista was technically the most impressive search engine of the mid-1990s, processing 80M queries per day at peak. The product failed for two reasons: keyword ranking was trivially gameable (SEO had destroyed search quality by 1998), and corporate ownership through DEC/Compaq/HP destroyed product focus by repositioning AltaVista as a portal, e-commerce platform, and media company in rapid succession. CMGI acquired AltaVista in 1999 for $2.3B; sold to Overture for $140M in 2003."},
+    {name:"Microsoft Bing", domain:"bing.com", era:"2009–present", badge:"active", why:"Bing represents Microsoft's most sustained product investment outside its core platform businesses — over $20B in cumulative losses since 2009. Despite superior enterprise distribution (Windows default, Microsoft 365 integration, Edge browser), Bing holds approximately 3–4% of global search market share. The data NFX gap explains this: Google processes 8–9x more queries per day than Bing, generating 8–9x more click feedback per day to train the ranking model."}
+  ],
+  today:[
+    {name:"Microsoft / OpenAI Copilot", domain:"microsoft.com", why:"Bing AI integration and ChatGPT represent the most serious search disruption threat in 25 years"},
+    {name:"Meta (advertising)", domain:"meta.com", why:"Direct social advertising competition; Meta's targeting precision in social context challenges Google's intent-based model"},
+    {name:"TikTok / ByteDance", domain:"tiktok.com", why:"Gen Z increasingly discovers content, products, and information via TikTok rather than search"},
+    {name:"Amazon (product search)", domain:"amazon.com", why:"40% of product searches now start on Amazon, bypassing Google entirely for commerce intent"},
+    {name:"Perplexity AI", domain:"perplexity.ai", why:"AI-native search with cited sources; the format innovation that forces Google's AI Overview response"},
+    {name:"Apple (App Store search)", domain:"apple.com", why:"App discovery, Maps, and Siri compete for intent signals that previously flowed to Google"}
+  ],
+  tags:["Data NFX","PageRank Wedge","AdWords Flywheel","Default Distribution Lock-in","Android Insurance"]
+},
+{
+  id:"AMZN", name:"Amazon", domain:"amazon.com",
+  founded:1994, revenue:638, valuation:2.5, color:"#ff9900",
+  tagline:"The Relentless Operating Machine",
+  themes:{
+    nfx:{label:"Network Effects", body:"Amazon operates the most complex NFX architecture of any company in the group — three distinct flywheels that cross-subsidize and reinforce each other. The marketplace flywheel: more buyers → more valuable to sellers → more sellers → better selection → more buyers. The Prime flywheel: more Prime members → more Amazon purchases per member (Prime members spend 4.6x non-Prime members) → more FBA seller revenue → more FBA investment by sellers → better fulfillment → more Prime members. The AWS flywheel: more cloud customers → more infrastructure scale → lower cost per unit → more infrastructure investment → better service capabilities → more customers. The three flywheels are financially linked: AWS profits subsidize Amazon retail's thin margins, which subsidize Prime's value proposition (video, music, shipping), which drives the marketplace flywheel. No competitor can replicate all three simultaneously."},
+    wedge:{label:"Product as the Wedge", body:"Books were the ideal wedge product for a reason Bezos described explicitly in his 1994 business plan: books had millions of in-print titles, a wholesale market that was price-transparent, no perishability, and a physical retail model structurally limited by shelf space to approximately 150,000 titles. Amazon's initial catalogue offered 1M+ titles — an orders-of-magnitude improvement in selection on the most important dimension for book buyers. The infrastructure built to ship books — the warehouse network, the shipping relationships, the customer service operation, the recommendation algorithm — was directly extensible to CDs, DVDs, electronics, and eventually everything."},
+    switching:{label:"Switching Costs", body:"Amazon's switching costs operate at three layers. For consumers: Prime membership is a prepaid commitment that changes purchase behavior — once you've paid for Prime, the psychologically rational choice is to default every purchase to Amazon. Prime members average $1,400 in annual Amazon spend versus $600 for non-Prime members. For sellers: FBA creates logistics dependency — sellers who route inventory through Amazon's warehouses cannot easily maintain parallel fulfillment infrastructure elsewhere. The Prime badge (indicating 2-day delivery) is only available for FBA sellers; losing FBA means losing Prime badge, which demonstrably reduces conversion rates. For enterprises: AWS switching costs are among the highest in enterprise software. A company that has built its architecture on EC2, S3, RDS, Lambda, and IAM faces a minimum 18-month migration project."},
+    obsession:{label:"Obsession on the Non-Obvious", body:"Bezos articulated the 'Day 1' philosophy as the organizing principle of Amazon's culture: act with the urgency, ownership, and customer-centricity of a startup even at Fortune 500 scale. The empty chair in leadership meetings — representing the customer, 'the most important person in the room' — was not a management technique; it was a forcing function. The non-obvious product bet was Prime: launched in 2005 at $79/year with free 2-day shipping, Prime was an immediate operating loss. Bezos ran it as a loss leader with a specific behavioral thesis: that eliminating per-order shipping friction would increase purchase frequency enough to more than cover the shipping subsidy. He was right — Prime members' purchase frequency increased by 150% in the year after enrollment. The operational obsession was the fulfillment network: Amazon spent $13.5B on capital expenditures in 2014 alone, primarily on warehouses, at a time when Wall Street was questioning whether the company would ever generate meaningful net income."}
+  },
+  founders:[
+    {name:"Jeff Bezos", role:"Founder & CEO (1994–2021)", bg:["D.E. Shaw VP at 30 — the highest-ranking person at the firm","Conceived Amazon during a cross-country drive from New York to Seattle","'Regret minimization framework': imagined himself at 80 looking back — would he regret not trying?","Left a $1M+ annual compensation package to start a bookstore","2021 departure after 27 years as CEO to become Executive Chairman"], body:"Bezos represents the most singular founder-business fit in the group: a quantitative financial analyst who applied the rigor of systematic trading to the intuitive, relationship-driven world of retail. His D.E. Shaw background gave him tools no competitor had — the ability to model unit economics at the transaction level while simultaneously holding a 20-year vision for what customer behavior would become. The 'Day 1' philosophy was not a corporate slogan; it was Bezos' personal operating system, instilled across Amazon's leadership principles with sufficient specificity (the 'Day 2' memo describes exactly how large companies die) that it continued to function after his departure. His two most non-obvious decisions: launching Prime as a deliberate operating loss in 2005, and funding AWS as an internal infrastructure project in 2003 before any competitor understood cloud computing was a viable business."}
+  ],
+  foundersWhy:"Bezos succeeded as a solo founder because his specific combination of skills — quantitative discipline from D.E. Shaw, obsessive customer focus derived from his mother's work ethic, and long-termism that he described as a genuine competitive advantage ('If we have a good quarter it's because of work we did three or four years ago') — had no equivalent at any competitor. Most retail executives understood customers intuitively but lacked the quantitative rigor to model complex logistics optimization. Most quantitative analysts had the rigor but couldn't build customer trust. Bezos had both, and he had the psychological fortitude to run negative margins for 9 consecutive years while Wall Street questioned the entire enterprise.",
+  startups:[
+    {name:"Jet.com", domain:"jet.com", era:"2015–2020", badge:"lost", why:"Jet.com launched with $220M in pre-launch funding and a genuinely differentiated pricing mechanism: the 'smart cart' model dynamically lowered prices as customers added items that could be shipped from the same warehouse. Walmart acquired Jet for $3.3B in 2016. Walmart shut down Jet.com in 2020, having integrated the technology into walmart.com. The failure demonstrated a structural asymmetry: Amazon's Prime membership model makes price comparison irrational for enrolled members, and Amazon's fulfillment network provides speed advantages that pricing algorithms cannot overcome."},
+    {name:"Shopify", domain:"shopify.com", era:"2006–present", badge:"active", why:"Shopify is the most successful Amazon alternative story — not by competing directly with Amazon, but by enabling a parallel ecosystem of direct-to-consumer brands that bypass Amazon's marketplace. Shopify's $200B+ GMV in 2023 represents commercial activity that flows around Amazon rather than through it. Shopify's strategic insight was serving merchants who wanted to own their customer relationship. Amazon's Buy With Prime program — which extends Prime's fulfillment and checkout to non-Amazon websites — directly competes with Shopify on Shopify merchants' own sites."}
+  ],
+  incumbents:[
+    {name:"Barnes & Noble", domain:"barnesandnoble.com", era:"1993–present", badge:"active", why:"B&N launched barnesandnoble.com in 1997 with a comparable catalogue but without Amazon's accumulated logistics infrastructure. The more consequential failure was in e-readers: the Nook, launched in 2009, was technically credible but B&N prioritized maintaining physical store economics over investing in digital infrastructure at Amazon's scale. The Nook peaked at 25% of the U.S. e-reader market in 2012 and declined rapidly as Amazon's Kindle ecosystem created a superior digital reading experience."},
+    {name:"Borders", domain:"borders.com", era:"1971–2011", badge:"lost", why:"Borders made the single most destructive strategic decision in retail history: in 2001, Borders outsourced its online business to Amazon.com. This gave Amazon access to Borders' customer base, reading preferences, and purchasing history. When the contract expired and Borders launched its own e-commerce site in 2008, Amazon had used the intervening seven years to build a moat in e-books, recommendations, and logistics. Borders filed for bankruptcy in February 2011."},
+    {name:"Walmart", domain:"walmart.com", era:"2000–present", badge:"active", why:"Walmart's e-commerce investment represents the most serious and sustained attempt to challenge Amazon's marketplace dominance — $25B+ in e-commerce investment including the $3.3B Jet.com acquisition and $16B Flipkart acquisition. The result: Walmart's U.S. e-commerce share is approximately 6–7% versus Amazon's 37–38%. The structural challenge: Walmart's supply chain was built to optimize in-store inventory turns, not last-mile individual fulfillment — these are fundamentally different logistics problems requiring different infrastructure and organizational culture."}
+  ],
+  today:[
+    {name:"Microsoft Azure", domain:"azure.microsoft.com", why:"Primary AWS competitor — Azure ~25% cloud market share vs AWS ~31%; growing faster in enterprise due to Microsoft 365 integration"},
+    {name:"Google Cloud (GCP)", domain:"cloud.google.com", why:"Third major cloud provider; strongest in data analytics and AI/ML workloads; growing market share"},
+    {name:"Shopify", domain:"shopify.com", why:"Enabling DTC brands to bypass Amazon; $200B+ GMV competes directly with Amazon marketplace"},
+    {name:"Walmart+", domain:"walmart.com", why:"$12.95/month Prime competitor with 35M+ members; physical store fulfillment advantage for same-day delivery"},
+    {name:"TikTok Shop", domain:"tiktok.com", why:"Social commerce disrupting product discovery; $20B+ GMV and growing rapidly in key Amazon categories"},
+    {name:"Instacart / DoorDash", domain:"instacart.com", why:"Instant-delivery eroding Amazon's same-day advantage in grocery and convenience categories"}
+  ],
+  tags:["Three-Flywheel NFX","Prime Behavioral Lock-in","AWS Infrastructure Moat","Customer Obsession Culture","Long-Term Capital Patience"]
+},
+{
+  id:"META", name:"Meta", domain:"meta.com",
+  founded:2004, revenue:165, valuation:1.8, color:"#0866ff",
+  tagline:"The Social Graph, Monetized at Scale",
+  themes:{
+    nfx:{label:"Network Effects", body:"Meta's core NFX is direct: the value of Facebook to any individual user is a direct function of how many of that user's actual social connections are also on Facebook. This is the strongest form of NFX because the user is not choosing a better product — they are choosing to exist in the same place as people they know. The social graph is the product; the platform is just the container. With 3.3B daily active users across Facebook, Instagram, and WhatsApp, Meta has effectively captured a supermajority of the world's social connections into a single network fabric. The switching cost is not product switching cost — it is social coordination cost. Even if a superior social product existed, migrating to it requires convincing every connection to migrate simultaneously, a coordination problem that scales with network size."},
+    wedge:{label:"Product as the Wedge", body:"Facebook's initial wedge was product quality in the context of a market where incumbents had abandoned quality for growth. MySpace, at peak 100M users, had become a platform where users could embed autoplay music, custom CSS, and third-party widgets that created chaos — pages that crashed browsers and loaded in 30 seconds. Facebook's early product philosophy was discipline by design: real names only, standardized profile layouts, no embedded media, no custom CSS. The result was a product that loaded faster, displayed consistently, and contained people you actually knew. The Harvard exclusivity was not a limitation — it was a positioning mechanism. Exclusivity created perceived value and ensured the first users were a high-status demographic. The campus-by-campus expansion strategy built density before breadth: a network with everyone connected at Harvard is more valuable than 100,000 users spread across 50 campuses."},
+    switching:{label:"Switching Costs", body:"The social graph switching cost is fundamentally different from any other category of switching cost — it is not about data migration, contract exit, or retraining. It is about unilateral devaluation. Leaving Facebook means unilaterally losing access to every connection that has not also chosen to leave. Unlike a bank account (where your money is portable) or an email inbox (where your messages are exportable), your Facebook social graph is not portable in any meaningful sense. You can export a list of names; you cannot export the willingness of those names to connect with you on a different platform. WhatsApp adds a second switching cost layer in markets outside North America: in Brazil, India, Indonesia, and most of Europe, WhatsApp is the primary SMS replacement. Migrating off WhatsApp requires migrating your entire contact base simultaneously."},
+    obsession:{label:"Obsession on the Non-Obvious", body:"The Harvard-exclusive launch was Zuckerberg's first non-obvious decision: deliberately limiting availability to a single campus created demand through scarcity. The $1B Instagram acquisition (2012) was non-obvious: Instagram had 13 employees and $0 revenue. Zuckerberg recognized that Instagram was capturing the visual social graph that Facebook couldn't own because Facebook was optimized for text-first sharing. The $19B WhatsApp acquisition (2014) was widely mocked — 55 employees, $10M revenue, $345M per employee. The non-obvious insight: WhatsApp was replacing SMS in every market outside the United States, building the social communication graph that Facebook could not build through a social network product. Both would have become existential competitors if allowed to develop independently."}
+  },
+  founders:[
+    {name:"Mark Zuckerberg", role:"Co-Founder & CEO (2004–present)", bg:["Built and launched Facebook in two weeks from his Harvard dorm room, age 19","Had already built Synapse Media Player (acquired by Microsoft interest) and CourseMatch (a class-scheduling social tool) at Phillips Exeter","Famously turned down Friendster's $10M acquisition offer in 2004 and Yahoo's ~$1B offer in 2006"], body:"Zuckerberg's defining characteristic is not technical genius — it is a combination of product intuition and competitive ruthlessness that is unusually developed for his age. He understood at 19 that real-name social networks would create density that pseudonymous networks could never match. He understood at 22 that $1B in cash was worth less than the social graph he was building. He understood at 28 that Instagram's visual social graph would define the next decade of social media, and that acquiring it for $1B was cheaper than competing with it. The pattern — identifying existential competitive threats early and acquiring them before they become unacquirable — has been executed four times (Instagram, WhatsApp, Oculus, and the attempted Snapchat acquisition). Only the Snapchat refusal broke the pattern, and Meta's subsequent systematic replication of every Snapchat feature was the strategic response."},
+    {name:"Dustin Moskovitz", role:"Co-Founder & CTO (2004–2008)", bg:["Roommate of Zuckerberg at Harvard","Built and maintained much of Facebook's early infrastructure scaling from Harvard to all universities","Left to co-found Asana in 2008"], body:"Moskovitz was the engineering backbone that allowed Facebook's rapid expansion. While Zuckerberg focused on product, Moskovitz built the infrastructure that kept the site online as it scaled from Harvard (1,000 users) to all universities (1M users) to the general public (10M+ users). The site survived its growth phase without major outages because Moskovitz solved the scaling problems that had destroyed Friendster. His departure to co-found Asana in 2008 — itself now a $4B+ public company — reflects the quality of talent Facebook's early culture attracted."},
+    {name:"Eduardo Saverin", role:"Co-Founder & CFO (2004–2005)", bg:["Harvard classmate; provided initial $19,000 investment to fund early development","Business-focused co-founder complemented Zuckerberg's product focus","Diluted out of the company in 2005 in a restructuring; settled for a reported 4–5% stake"], body:"Saverin provided the initial capital that allowed Facebook to operate before venture funding — without his $19,000, the company would have needed VC money immediately, potentially at worse terms. His subsequent legal dispute with Zuckerberg (the basis of The Social Network) was ultimately resolved through a settlement. Saverin renounced U.S. citizenship in 2011 and has focused on investing in Southeast Asian tech companies through B Capital Group."}
+  ],
+  foundersWhy:"Zuckerberg succeeded in a category that had already failed (Friendster, MySpace) for a specific reason: he understood that social graph density — everyone from your actual social world being on the same platform — created network effects that were categorically different from the interest-graph networks his predecessors had built. Every design decision that prioritized density (real names, campus-by-campus rollout, minimal customization) over growth was a non-obvious choice that looked restrictive but proved to be the moat. He also moved faster than any competitor: the original Facebook was built in a weekend, the Harvard-to-Ivy rollout took six weeks.",
+  startups:[
+    {name:"Snapchat", domain:"snap.com", era:"2011–present", badge:"active", why:"Snapchat invented the disappearing content format and the 'Stories' paradigm that defined the next decade of social media. Zuckerberg offered $3B to acquire Snapchat in 2013; Evan Spiegel refused. Meta's response was systematic: Instagram Stories launched in 2016 and surpassed Snapchat's daily story users within one year. Every Snapchat format was replicated across every Meta surface simultaneously. Snapchat now operates in a specific niche — primarily 13–24 year olds in the US, UK, and France — without the surface area to expand. Spiegel's strategic error was not the product; it was refusing to sell when Meta didn't yet have the ability to replicate every feature simultaneously."},
+    {name:"TikTok (ByteDance)", domain:"tiktok.com", era:"2016–present", badge:"active", why:"TikTok represents the only credible challenge to Meta's social media dominance in the past decade, and the only case where Meta's replication strategy has not decisively worked. TikTok's differentiation is algorithmic rather than social: the For You Page serves content based on engagement signals rather than social connections. This means TikTok can surface compelling content to a new user immediately, without requiring an existing social graph. Instagram Reels has grown rapidly but TikTok continues to grow: 1.5B+ monthly active users, with Gen Z time-on-app metrics that exceed Instagram's."},
+    {name:"BeReal", domain:"bereal.com", era:"2020–2024", badge:"lost", why:"BeReal launched with an anti-social-media insight: random-time prompts for simultaneous front-and-back camera photos. Reached 73M daily active users at peak in 2022. Meta launched Instagram Candid Challenges within months, replicating the format across Instagram's 500M daily active users. BeReal's DAU declined by 60%+ from peak within 18 months of Instagram Candid's launch. Acquired by Voodoo for €500M in 2024. The pattern is now predictable: any social format innovation that reaches critical mass invites immediate replication by Meta across 50x the distribution."}
+  ],
+  incumbents:[
+    {name:"MySpace", domain:"myspace.com", era:"2003–2011", badge:"lost", why:"MySpace's failure followed a specific sequence: News Corp acquired it for $580M in 2005 and immediately optimized for advertising revenue over user experience. This led to allowing brand pages with heavy customization — autoplay videos, custom CSS, background music — that destroyed page performance and visual consistency. The technical debt from supporting millions of heavily customized pages made platform improvements slow and expensive. MySpace hired for media experience rather than product engineering. News Corp sold MySpace to Specific Media and Justin Timberlake for $35M in 2011 — 6% of the acquisition price."},
+    {name:"Google+", domain:"google.com", era:"2011–2019", badge:"lost", why:"Google+ was Google's most serious attempt to build a social network and its failure is instructive precisely because Google had every structural advantage except genuine product-market fit. Google+ had genuine product innovations: Circles was technically superior to Facebook's friend model; Hangouts predated FaceTime by years. Google forced Google+ integration into every Google product — generating 540M 'active users' by 2013, a number that obscured that almost all activity was passive. The failure: Google+ had no reason to exist for users whose social graph was already on Facebook. Google shut down Google+ for consumers in 2019."},
+    {name:"Twitter / X", domain:"twitter.com", era:"2006–present", badge:"active", why:"Twitter's 16-year failure to build a profitable advertising business is among the most discussed puzzles in technology. The platform had extraordinary cultural leverage — the primary medium for real-time news and public figure communication — and entirely inadequate monetization. The core problem: Twitter's interest-graph model produces highly engaged users who are reading rather than sharing personal context. Advertisers value context (knowing a user is a parent or car owner) to target relevant products. Facebook's social graph reveals context through friend connections; Twitter's interest graph reveals topic interest but not purchase intent."}
+  ],
+  today:[
+    {name:"TikTok / ByteDance", domain:"tiktok.com", why:"Short-form video and advertising competition; Gen Z time on TikTok exceeds Instagram; algorithmic discovery model challenging social graph model"},
+    {name:"Apple (privacy / VR)", domain:"apple.com", why:"ATT privacy changes reduced Meta's advertising precision; Vision Pro competes in spatial computing with Quest"},
+    {name:"YouTube / Google", domain:"youtube.com", why:"Video advertising competition; YouTube Shorts directly competes with Reels in creator monetization"},
+    {name:"Snap", domain:"snap.com", why:"Gen Z social platform; AR lens technology ahead of Instagram; Spectacles competing with Ray-Ban Meta glasses"},
+    {name:"X / Twitter", domain:"x.com", why:"Real-time conversation and public discourse; Musk's super-app vision (payments, video) if executed would expand competitive surface"},
+    {name:"LinkedIn (Microsoft)", domain:"linkedin.com", why:"Professional social graph increasingly competing with Facebook for B2B advertising and professional content"}
+  ],
+  tags:["Direct NFX","Social Graph Lock-in","Acquisition as Defense","Format Innovation & Replication","Real-Identity Moat"]
+},
+{
+  id:"TSLA", name:"Tesla", domain:"tesla.com",
+  founded:2003, revenue:97, valuation:1.1, color:"#cc0000",
+  tagline:"Vertical Integration as the Only Defensible Hardware Strategy",
+  themes:{
+    nfx:{label:"Network Effects", body:"Tesla operates two distinct NFX. The FSD data flywheel: every Tesla on the road generates real-world driving data — edge cases, near-misses, unusual road conditions, construction zones — transmitted to Tesla's training pipeline. With 6M+ vehicles deployed globally, Tesla generates more supervised driving data per day than any competitor's test fleet generates in a year. Waymo has more fully autonomous miles; Tesla has 1,000x more fleet scale. Each additional Tesla makes the FSD system marginally better for all Tesla vehicles simultaneously, via OTA updates. The Supercharger NFX: more Supercharger locations make owning a Tesla more practical; more Tesla sales generate revenue to build more Superchargers. Tesla opened the Supercharger network to non-Tesla EVs in 2023 (now a US government-endorsed standard) — a strategic conversion of a competitive moat into an industry standard that generates incremental revenue while maintaining Tesla's first-mover network density advantage."},
+    wedge:{label:"Product as the Wedge", body:"Tesla's wedge was the functional, desirable electric vehicle in a market where every incumbent had failed to deliver one. Legacy OEMs had the engineering capability to build EVs — GM's EV1 (1996) demonstrated this — but did not have the organizational incentive to do so. The EV1 was killed when GM calculated that mass EV adoption would cannibalize the ICE parts and service business that generated dealership profits. Tesla had no ICE business to protect. Among EV startups, Fisker outsourced manufacturing to Valmet Automotive in Finland. When Valmet produced quality-deficient Karma units, Fisker had no ability to control or correct the manufacturing process. Tesla's wedge was not just making an EV; it was being the only company that both wanted to make an EV and had the manufacturing philosophy to do so successfully."},
+    switching:{label:"Switching Costs", body:"Tesla's switching costs compound across three dimensions. FSD capability: Tesla's Autopilot and Full Self-Driving systems improve continuously through OTA software updates. A driver who has trained FSD on their driving patterns and built trust in the system's capability faces real behavioral trust switching cost — switching means losing a capability with no equivalent alternative. Supercharger dependency: Tesla owners who have structured road trips around Supercharger network locations face infrastructure switching cost — other charging networks have fewer locations, slower charging, and historically lower reliability. OTA updates: Tesla vehicles improve continuously after purchase; competitor vehicles depreciate from delivery. The inversion of traditional vehicle value depreciation creates a loyalty mechanism — Tesla owners know their next OTA update will add capabilities their current vehicle doesn't yet have."},
+    obsession:{label:"Obsession on the Non-Obvious", body:"Elon's obsession was vertical integration to a degree no automotive company had attempted in decades. Traditional OEM supply chains source 70%+ of components from external suppliers. Tesla designs its own chips (the Full Self-Driving chip and Dojo training cluster), its own battery cells (4680 format, developed with Panasonic), its own casting equipment (Giga Press, the largest die-casting machines ever built), and its own software for every vehicle system. The December 2008 near-death was formative: Musk put his last personal funds — proceeds from PayPal's sale that hadn't been invested in SpaceX — into Tesla's payroll. It would have bounced two days later. Daimler's $50M investment (for 10% of Tesla) arrived in time. Musk has described this period as the point at which he accepted Tesla might fail and decided to continue anyway. The willingness to continue after accepting failure as likely was the decision that created the company."}
+  },
+  founders:[
+    {name:"Martin Eberhard", role:"Co-Founder & CEO (2003–2007)", bg:["Co-founder of NuvoMedia (the original Rocket eBook e-reader, 1997)","Conceived Tesla with Tarpenning after reading a report on AC Propulsion's EV technology","Drove the original vision: sports car first, prove performance, then scale"], body:"Eberhard defined Tesla's founding insight: that an EV had to be aspirational before it could be mainstream. The Roadster had to be faster than a Porsche before it could be considered by anyone who wasn't an environmental activist. His experience with the Rocket eBook — a product that was technically revolutionary but reached the market before infrastructure (broadband content distribution) was ready — directly shaped his EV strategy: don't try to replace the mainstream market; prove a premium market first."},
+    {name:"Elon Musk", role:"Chairman (2004) → CEO (2008–present)", bg:["Invested $6.35M of his own money in the first financing round — the largest check","Sold PayPal to eBay for $1.5B in 2002; immediately started SpaceX and invested in Tesla","Put his last personal funds into Tesla in December 2008 when the company was days from bankruptcy"], body:"Musk's most consequential contribution to Tesla was not capital, though the capital was critical. It was the manufacturing philosophy. He arrived at Tesla with a first-principles approach to every component, asking not 'what is the industry standard for this?' but 'what is the theoretically optimal design?' This produced the Giga Press (die-casting an entire vehicle rear underbody in one shot), the 4680 battery cell, and the vertically integrated software stack that allows OTA updates to every vehicle system. His December 2008 decision to put his final personal funds into Tesla — at a moment when he believed both Tesla and SpaceX might fail simultaneously — is the founding myth of the company. Every employee hired subsequently knew that story."},
+    {name:"JB Straubel", role:"Co-Founder & CTO (2004–2019)", bg:["Electrical engineering and energy systems background from Stanford","Proposed lithium-ion battery pack concept that became the Roadster's architecture","Built Tesla's battery engineering team from scratch — the most important IP in the company"], body:"Straubel was Tesla's technical genius. His insight — that thousands of commodity laptop lithium-ion cells, properly managed by a sophisticated battery management system, could produce a high-performance, long-range EV pack at lower cost than custom battery development — was the enabling technology for the Roadster. Without this insight, Tesla would have needed to develop custom battery chemistry, a decade-long project. Straubel's battery pack design, combined with the AC induction motor technology Tesla licensed from AC Propulsion, gave the company a technical foundation that competitors couldn't match until 2018."}
+  ],
+  foundersWhy:"The Tesla founding team succeeded because it combined Eberhard's product vision (sports car first), Straubel's enabling technology (commodity cell battery pack), and Musk's capital and manufacturing obsession in a sequence that couldn't have been different. Eberhard's vision without Straubel's battery insight would have required impossible capital. Straubel's battery insight without Musk's capital would have been acquired by a legacy OEM and suppressed. Musk's capital and manufacturing philosophy without Eberhard's initial product clarity would have produced a compliance EV rather than an aspirational one. The order mattered: Eberhard set the direction, Straubel found the path, Musk funded and then built the infrastructure to walk it.",
+  startups:[
+    {name:"Fisker (2007 & 2022)", domain:"fiskerinc.com", era:"2007–2013, 2016–2024", badge:"lost", why:"Fisker Automotive (2007) and Fisker Inc. (2016) are the same strategic story repeated twice: aesthetically sophisticated EVs (the Karma, the Ocean) with outsourced manufacturing. Both companies used contract manufacturers (Valmet, Magna International) rather than building in-house. In both cases, quality control issues invisible in specification documents became defects in delivered vehicles. Fisker Automotive filed for bankruptcy in 2013; Fisker Inc. filed for Chapter 11 in June 2024. Manufacturing quality at scale requires institutional knowledge and physical proximity between engineering and production that cannot be contractually specified."},
+    {name:"Rivian", domain:"rivian.com", era:"2009–present", badge:"active", why:"Rivian's R1T was Motor Trend's Truck of the Year 2022. The Amazon delivery van contract (100,000 units) provides a revenue floor most EV startups lack. The challenge: per-vehicle losses exceeded $150,000 in 2022. Tesla's comparable per-vehicle losses in its early years were covered by Musk's personal capital and subsequent equity raises. Rivian must demonstrate a manufacturing cost reduction trajectory that satisfies capital markets. Its partnership with Volkswagen ($5B investment) for software and manufacturing support attempts to accelerate this curve."},
+    {name:"Lucid Motors", domain:"lucidmotors.com", era:"2007–present", badge:"active", why:"Lucid's Air demonstrated the highest EPA-rated range of any production EV (516 miles). Battery pack technology derived partly from Formula E racing. Saudi Arabia's Public Investment Fund has committed $3B+ to Lucid's survival. The risk: Saudi capital buys time but not organizational capability — the engineering DNA required to reduce manufacturing cost is built through iteration on the factory floor, not through capital injection. Lucid delivered approximately 8,400 vehicles in 2023 versus Tesla's 1.8M."}
+  ],
+  incumbents:[
+    {name:"General Motors", domain:"gm.com", era:"2010–present", badge:"active", why:"GM's EV history is the most instructive in the automotive industry because GM was first: the EV1 (1996) was a genuine engineering achievement that GM cancelled in 2003 and recalled all vehicles for destruction. GM's stated reason was commercial non-viability; the credible interpretation is that the EV1 threatened the ICE-derived service revenue that GM's dealership network depended on. GM delayed and eventually cancelled the Cruise robotaxi program after a 2023 accident involving a pedestrian, writing off $10B+ in Cruise investment."},
+    {name:"Ford", domain:"ford.com", era:"2010–present", badge:"active", why:"Ford's Model e division (the EV division, separated from Ford Blue for ICE) lost $4.7B in 2023 and is projected to lose $5–5.5B in 2024. Ford CEO Jim Farley has described the EV transition as requiring a 'complete transformation' of the cost structure. The specific challenge is the battery: Ford's supply chain depends on partner arrangements (SK Innovation, CATL through a controversial Michigan plant) rather than cell manufacturing ownership. Without owning the most expensive EV component, Ford cannot achieve the cost reduction trajectory that Tesla's in-house 4680 cell development is targeting."},
+    {name:"Volkswagen Group", domain:"vw.com", era:"2015–present", badge:"active", why:"Volkswagen's EV commitment is the most serious among legacy OEMs: $180B in EV and digital investment through 2028. The persistent failure is software. CARIAD, VW's internal software division created in 2020, has been restructured twice and faced mass departures of senior engineers. VW's response: partner with Rivian (announced 2024, $5B investment) for software architecture and XPENG for China-specific development — a tacit acknowledgment that organizational software DNA is not buildable from scratch in the required timeframe."}
+  ],
+  today:[
+    {name:"BYD", domain:"byd.com", why:"World's #1 EV seller by volume in 2023; vertical integration (batteries, chips, motors) rivals Tesla's; dominant in China"},
+    {name:"Waymo (Alphabet)", domain:"waymo.com", why:"Most advanced fully autonomous driving; more robotaxi miles than any competitor; direct FSD competition"},
+    {name:"NIO / XPeng / Li Auto", domain:"nio.com", why:"Chinese EV trio growing rapidly; NIO's battery swap model and XPeng's XNGP rival Tesla in software capability"},
+    {name:"Rivian", domain:"rivian.com", why:"US EV startup with Amazon delivery contract and Volkswagen partnership; R2 model targets Tesla Model Y segment"},
+    {name:"Hyundai / Kia (Ioniq / EV6)", domain:"hyundai.com", why:"800V architecture and IONIQ 5/6 receiving strong reviews; fastest charging speed in production EVs"},
+    {name:"GM Ultium", domain:"gm.com", why:"Silverado EV, Blazer EV, and Cadillac Lyriq on shared platform; GM has manufacturing scale Tesla lacks"}
+  ],
+  tags:["FSD Data NFX","Supercharger Network NFX","Vertical Integration","Manufacturing Culture","Software-Defined Vehicle"]
+}
+];
+
+// ─── Helper: favicon logo ─────────────────────────────────────────────────────
+function faviconImg(domain, fb, sz) {
+  return `<div class="comp-logo" style="width:${sz}px;height:${sz}px;min-width:${sz}px">
+    <img src="https://www.google.com/s2/favicons?domain=${domain}&sz=64"
+         style="width:100%;height:100%;object-fit:contain;border-radius:5px;"
+         onerror="this.parentNode.innerHTML='<span class=comp-logo-fb>${fb}</span>'"
+    /></div>`;
+}
+
+function todayFavicon(domain, fb) {
+  return `<div class="today-clogo">
+    <img src="https://www.google.com/s2/favicons?domain=${domain}&sz=32"
+         style="width:100%;height:100%;object-fit:contain;"
+         onerror="this.style.display='none'"
+    /></div>`;
+}
+
+// ─── Chart ────────────────────────────────────────────────────────────────────
+const margin = { top: 28, right: 50, bottom: 60, left: 78 };
+const wrap   = document.getElementById("chart-wrap");
+const svg    = d3.select("#scatter");
+let W, H, xSc, ySc;
+
+function buildChart() {
+  svg.selectAll("*").remove();
+  W = wrap.clientWidth;
+  H = wrap.clientHeight;
+  const iW = W - margin.left - margin.right;
+  const iH = H - margin.top  - margin.bottom;
+
+  xSc = d3.scaleLinear().domain([0.6, 4.2]).range([0, iW]);
+  ySc = d3.scaleLinear().domain([60, 720]).range([iH, 0]);
+
+  const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+  // Gridlines
+  g.append("g").attr("class","grid").attr("transform",`translate(0,${iH})`)
+   .call(d3.axisBottom(xSc).ticks(9).tickSize(-iH).tickFormat(""));
+  g.append("g").attr("class","grid")
+   .call(d3.axisLeft(ySc).ticks(8).tickSize(-iW).tickFormat(""));
+
+  // Axes
+  g.append("g").attr("class","axis").attr("transform",`translate(0,${iH})`)
+   .call(d3.axisBottom(xSc).ticks(8).tickFormat(d => `$${d}T`));
+  g.append("g").attr("class","axis")
+   .call(d3.axisLeft(ySc).ticks(8).tickFormat(d => `$${d}B`));
+
+  // Axis labels
+  g.append("text").attr("class","axis-label").attr("text-anchor","middle")
+   .attr("x", iW/2).attr("y", iH + 48).text("MARKET CAPITALIZATION");
+  g.append("text").attr("class","axis-label").attr("text-anchor","middle")
+   .attr("transform",`translate(-60,${iH/2}) rotate(-90)`).text("ANNUAL REVENUE");
+
+  const tt = document.getElementById("tooltip");
+
+  companies.forEach((c, i) => {
+    const cx = xSc(c.valuation);
+    const cy = ySc(c.revenue);
+    const r  = Math.max(19, Math.min(30, Math.sqrt(c.revenue) * 1.65));
+
+    const grp = g.append("g")
+      .attr("class","dot-group").attr("id",`dot-${c.id}`)
+      .style("--dc", c.color)
+      .on("click", () => showDetail(c))
+      .on("mouseenter", ev => {
+        const wr = wrap.getBoundingClientRect();
+        tt.style.cssText = `display:block;left:${ev.clientX-wr.left+20}px;top:${ev.clientY-wr.top-14}px`;
+        tt.innerHTML = `<strong>${c.name}</strong>
+          <div class="tr">Revenue <span>$${c.revenue}B</span></div>
+          <div class="tr">Market Cap <span>$${c.valuation}T</span></div>
+          <div class="tr">Founded <span>${c.founded}</span></div>
+          <div class="hint">Click to explore →</div>`;
+      })
+      .on("mousemove", ev => {
+        const wr = wrap.getBoundingClientRect();
+        tt.style.left = (ev.clientX-wr.left+20)+"px";
+        tt.style.top  = (ev.clientY-wr.top-14)+"px";
+      })
+      .on("mouseleave", () => { tt.style.display="none"; });
+
+    // Outer glow/fill circle
+    grp.append("circle").attr("cx",cx).attr("cy",cy)
+      .attr("r", 0)
+      .attr("fill", c.color).attr("fill-opacity", 0.13)
+      .attr("stroke", c.color).attr("stroke-width", 1.8)
+      .attr("class","dot-ring")
+      .transition().delay(i*150+200).duration(520)
+      .ease(d3.easeBackOut.overshoot(1.4))
+      .attr("r", r);
+
+    // Ticker label
+    const ticker = grp.append("text").attr("class","dot-ticker")
+      .attr("x",cx).attr("y",cy).text(c.id)
+      .style("opacity",0);
+    ticker.transition().delay(i*150+450).duration(300).style("opacity",1);
+
+    // Name label positioning
+    let lx = cx, ly = cy - r - 9, anchor = "middle";
+    if (c.id==="AMZN") { lx=cx-r-7; anchor="end"; ly=cy+4; }
+    if (c.id==="GOOG") { lx=cx+r+7; anchor="start"; ly=cy+4; }
+    if (c.id==="AAPL") { ly=cy+r+14; }
+    if (c.id==="MSFT") { lx=cx-r-7; anchor="end"; ly=cy+4; }
+    if (c.id==="META") { lx=cx+r+7; anchor="start"; ly=cy+4; }
+
+    const lbl = g.append("text").attr("class","name-label")
+      .attr("x",lx).attr("y",ly).attr("text-anchor",anchor).text(c.name)
+      .style("opacity",0);
+    lbl.transition().delay(i*150+550).duration(300).style("opacity",1);
+  });
+}
+
+buildChart();
+window.addEventListener("resize", buildChart);
+
+// ─── Detail Panel ─────────────────────────────────────────────────────────────
+let activeId = null;
+const expandStore = {};
+
+function switchTab(idx) {
+  document.querySelectorAll(".d-tab").forEach((t,i) => t.classList.toggle("active", i===idx));
+  document.querySelectorAll(".tab-pane").forEach((p,i) => p.classList.toggle("active", i===idx));
+  const sc = document.getElementById("detail-scroll");
+  if (sc) sc.scrollTop = 0;
+}
+window.switchTab = switchTab;
+
+function renderCompRow(comp) {
+  const badgeClass = comp.badge==="lost"?"badge-lost":comp.badge==="acq"?"badge-acq":"badge-active";
+  const badgeText  = comp.badge==="lost"?"Defeated":comp.badge==="acq"?"Acquired":"Active";
+  return `<div class="comp-row">
+    ${faviconImg(comp.domain, comp.name[0], 34)}
+    <div style="flex:1;min-width:0">
+      <div class="comp-name-row">
+        <span class="comp-name">${comp.name}</span>
+        <span class="comp-era">${comp.era}</span>
+        <span class="comp-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <p class="comp-why">${comp.why}</p>
+    </div>
+  </div>`;
+}
+
+function renderTodayCard(t) {
+  return `<div class="today-card">
+    <div class="today-card-hd">
+      ${todayFavicon(t.domain, t.name[0])}
+      <span class="today-cname">${t.name}</span>
+    </div>
+    <p class="today-why">${t.why}</p>
+  </div>`;
+}
+
+function showDetail(c) {
+  if (activeId === c.id) return;
+  activeId = c.id;
+  d3.selectAll(".dot-group").classed("active", false);
+  d3.select(`#dot-${c.id}`).classed("active", true);
+
+  const panel = document.getElementById("detail-panel");
+  panel.classList.remove("hidden");
+
+  const th = c.themes;
+
+  // Tab 1: Why They Won
+  const whyPane = `
+    <div class="tab-pane active" id="tab-0">
+      <div class="d-sec">
+        <div class="sec-hd">Why They Won</div>
+        <div class="theme-blk">
+          <div class="theme-lbl">${th.nfx.label}</div>
+          <p class="theme-body">${th.nfx.body}</p>
+        </div>
+        <hr class="rule">
+        <div class="theme-blk">
+          <div class="theme-lbl">${th.wedge.label}</div>
+          <p class="theme-body">${th.wedge.body}</p>
+        </div>
+        <hr class="rule">
+        <div class="theme-blk">
+          <div class="theme-lbl">${th.switching.label}</div>
+          <p class="theme-body">${th.switching.body}</p>
+        </div>
+        <hr class="rule">
+        <div class="theme-blk">
+          <div class="theme-lbl">${th.obsession.label}</div>
+          <p class="theme-body">${th.obsession.body}</p>
+        </div>
+      </div>
+      <div class="d-tags">${c.tags.map(t=>`<span class="d-tag">${t}</span>`).join("")}</div>
+    </div>`;
+
+  // Tab 2: Founding Team
+  const foundersPane = `
+    <div class="tab-pane" id="tab-1">
+      <div class="d-sec">
+        <div class="sec-hd">Founding Team</div>
+        ${c.founders.map(f => `
+          <div class="founder-card">
+            <div class="f-name-row">
+              <span class="f-name">${f.name}</span>
+              <span class="f-role">${f.role}</span>
+            </div>
+            <div class="f-tags">${f.bg.map(b=>`<span class="f-tag">${b}</span>`).join("")}</div>
+            <p class="f-body">${f.body}</p>
+          </div>`).join("")}
+        <div class="founders-why">
+          <div class="founders-why-lbl">Why This Team Won</div>
+          <p class="founders-why-body">${c.foundersWhy}</p>
+        </div>
+      </div>
+    </div>`;
+
+  // Tab 3: Competition
+  const compPane = `
+    <div class="tab-pane" id="tab-2">
+      <div class="d-sec">
+        <div class="sec-hd">Competitive Landscape</div>
+        <div class="comp-sub">Early Startup Competitors</div>
+        ${c.startups.map(renderCompRow).join("")}
+        <div class="comp-sub" style="margin-top:24px">Incumbent Giants</div>
+        ${c.incumbents.map(renderCompRow).join("")}
+        <div class="comp-sub" style="margin-top:24px">Today's Competitors (2026)</div>
+        <div class="today-grid">${c.today.map(renderTodayCard).join("")}</div>
+      </div>
+    </div>`;
+
+  panel.innerHTML = `
+    <div class="d-hdr">
+      <div class="d-hdr-top">
+        <div class="d-logo-wrap">
+          <img src="https://logo.clearbit.com/${c.domain}"
+               onerror="this.style.display='none';this.nextSibling.style.display='flex'"
+               style="width:46px;height:46px;object-fit:contain;padding:5px"/>
+          <div class="d-logo-fb" style="display:none;width:46px;height:46px;align-items:center;justify-content:center">${c.name[0]}</div>
+        </div>
+        <div>
+          <div class="d-eyebrow">Generational Company · Founded ${c.founded}</div>
+          <div class="d-cname">${c.name}</div>
+          <div class="d-tagline">${c.tagline}</div>
+        </div>
+      </div>
+      <div class="d-stats">
+        <div class="d-stat"><div class="d-stat-lbl">Annual Revenue</div><div class="d-stat-val">$${c.revenue}B</div></div>
+        <div class="d-stat"><div class="d-stat-lbl">Market Cap</div><div class="d-stat-val">$${c.valuation}T</div></div>
+        <div class="d-stat"><div class="d-stat-lbl">Founded</div><div class="d-stat-val">${c.founded}</div></div>
+        <div class="d-stat"><div class="d-stat-lbl">Age (yrs)</div><div class="d-stat-val">${2026 - c.founded}</div></div>
+      </div>
+      <button class="d-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="d-tabs">
+      <div class="d-tab active"   onclick="switchTab(0)">Why They Won</div>
+      <div class="d-tab"          onclick="switchTab(1)">Founding Team</div>
+      <div class="d-tab"          onclick="switchTab(2)">Competition</div>
+    </div>
+    <div id="detail-scroll">
+      ${whyPane}
+      ${foundersPane}
+      ${compPane}
+    </div>`;
+}
+
+function closeDetail() {
+  activeId = null;
+  d3.selectAll(".dot-group").classed("active", false);
+  const panel = document.getElementById("detail-panel");
+  panel.classList.add("hidden");
+  setTimeout(() => {
+    panel.innerHTML = `<div id="detail-placeholder">
+      <div class="ph-i">◎</div>
+      <h3>Select a Company</h3>
+      <p>Click any bubble to explore the founding story, competitive landscape, and why they became generational.</p>
+    </div>`;
+  }, 400);
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeDetail();
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    const idx = companies.findIndex(c => c.id === activeId);
+    if (idx === -1) return;
+    const next = (e.key === "ArrowRight")
+      ? companies[(idx+1) % companies.length]
+      : companies[(idx-1+companies.length) % companies.length];
+    showDetail(next);
+  }
+});
+</script>
+</body>
+</html>
